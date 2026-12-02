@@ -186,7 +186,7 @@ def _prediction_expression(problem_id: str, row: np.ndarray, c: list[Any], z: li
 
 
 def _configure(model: Model, options: dict[str, Any]) -> dict[str, Any]:
-    time_limit = float(options.get("time_limit", 600.0))
+    time_limit = float(options.get("time_limit", 1000.0))
     eps_r = float(options.get("paper_epsilon_relative", 0.01))
     eps_a = float(options.get("paper_epsilon_absolute", 1e-8))
     threads = int(options.get("threads", 1))

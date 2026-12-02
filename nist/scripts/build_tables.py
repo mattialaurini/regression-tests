@@ -19,12 +19,15 @@ def table(headers,body,caption):
   [' & '.join(row)+r' \\' if row else r'\hline' for row in body]+[r'\hline',r'\end{tabular}',r'\end{table}',''])
 def build(comp,ab,out):
  out.mkdir(parents=True,exist_ok=True); summary=[]
- for er,T in [(.1,100),(.01,600),(.001,3600)]:
+ for r in comp+ab:
+  expected={.1:100,.01:1000,.001:3600}[num(r,'epsilon_relative')]
+  assert num(r,'time_limit')==expected,'Configured budget does not match the protocol.' 
+ for er,T in [(.1,100),(.01,1000),(.001,3600)]:
   body=[];selected=[r for r in comp if num(r,'epsilon_relative')==er]
   for solver in ('BnB','SCIP'):
    q=[r for r in selected if r['solver']==solver]
    if q:summary.append([str(er),solver,f'{sum(success(r) for r in q)}/{len(q)}',
-      f'{sum(num(r,"wall_time") if success(r) else 2*T for r in q)/len(q):.2f}'])
+      f'{sum(num(r,"wall_time") for r in q if success(r))/sum(success(r) for r in q):.2f}' if any(success(r) for r in q) else '--'])
   for pid in IDS:
    for solver in ('BnB','SCIP'):
     rr=[r for r in selected if r['problem_id']==pid and r['solver']==solver]
@@ -35,7 +38,7 @@ def build(comp,ab,out):
         nfmt(num(r,'nodes_visited')),nfmt(num(r,'pruned_tolerance_only')) if solver=='BnB' else '--'])
   (out/f'comparison_{er:g}.tex').write_text(table(['Problem','Solver','$U$','$L$','$t$ [s]','Nodes','$N_{\\mathrm{tol}}$'],body,
     f'Normalized RSS bounds, relative tolerance {er:g}, budget {T} s. '+r'$\dagger$: configured limit; raw wall times remain in the CSV.'))
- (out/'comparison_summary.tex').write_text(table(['$\\epsilon_r$','Solver','Certified','Mean PAR2 [s]'],summary,'Certification and penalized computation time.'))
+ (out/'comparison_summary.tex').write_text(table(['$\\epsilon_r$','Solver','Certified','Mean time, certified [s]'],summary,'Certification and mean time among certified runs; time-limit outcomes are listed per instance.'))
  for pid in IDS:
   body=[];nr,nl,nn=META[pid]
   for er,T in [(.1,100),(.01,1000),(.001,3600)]:

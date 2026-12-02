@@ -1,0 +1,16 @@
+outputs/
+nist/outputs/
+nist/.reproduction/
+nist/nist_separable_benchmark_v1_0_6/output/
+nist/reports/
+__pycache__/
+*.pyc
+*.asv
+.DS_Store
+__MACOSX/
+octave-workspace
+*.log
+*.mex*
+gurobi.lic
+.venv/
+venv/

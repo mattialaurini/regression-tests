@@ -7,7 +7,6 @@ arguments
     args.OutputDirectory (1,1) string = ""
     args.DryRun (1,1) logical = false
     args.RunSelfTests (1,1) logical = true
-    args.BudgetMode (1,1) string {mustBeMember(args.BudgetMode,["published","uniform"])} = "published"
 end
 setup_reproduction();
 state=prepare_nist_reproduction();
@@ -29,7 +28,7 @@ if experiment=="ablation"
 else
     addpath(state.toleranceRoot,'-begin');
     if args.DryRun
-        er=[0.1,0.01,0.001]; budgets=[100,600,3600]; rows=cell(0,1);
+        er=[0.1,0.01,0.001]; budgets=[100,1000,3600]; rows=cell(0,1);
         for c=args.CaseIndices
             for id=ids
                 rows{end+1,1}=table(id,upper(experiment),er(c),budgets(c),5,2,3, ...

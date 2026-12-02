@@ -1,0 +1,15 @@
+{
+  "protocol": {
+    "0.1": 100,
+    "0.01": 1000,
+    "0.001": 3600
+  },
+  "pending_relative_tolerances": [],
+  "reference_status": "Complete comparison and matched-grid ablation observations for the common protocol.",
+  "counts": {
+    "comparison": 48,
+    "ablation": 180,
+    "planned_ablation": 192,
+    "memory_exclusions": 12
+  }
+}

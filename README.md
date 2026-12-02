@@ -189,13 +189,17 @@ For the matched-grid screening ablation:
 [resultsAblation, summaryAblation] = run_ablation;
 ```
 
-The comparison uses relative tolerances 0.1/0.01/0.001 and budgets
-100/600/3600 s. The ablation uses `N=2`, `M=Nhat in {3,5,9,17}` and the
-per-trial limits recorded in its reference CSV. The 8-GiB planning guard
-excludes Gauss1 at M=9 and 17 before allocation. Raw wall times, actual and
-target budgets, final gaps, Ntol and cheap/costly node counts are preserved.
-All NIST objectives/tolerances are on **RSS/s**, with
-`s=max(NIST certified RSS,1e-8)`.
+Comparison and ablation use relative tolerances 0.1/0.01/0.001 and the
+same budgets **100/1000/3600 s**. The ablation uses `N=2`,
+`M=Nhat in {3,5,9,17}`. The 8-GiB planning guard excludes Gauss1 at
+M=9 and 17 before allocation. Raw wall times, configured budgets, final
+gaps, Ntol and cheap/costly node counts are recorded. All NIST objectives
+and tolerances use **RSS/s**, with `s=max(NIST certified RSS,1e-8)`.
+
+The reference observations cover all three tolerances: 48 BnB/SCIP
+comparison runs and 180 executed ablation runs, with 12 planned memory
+exclusions. The observed data, configured budgets, raw timings and gap
+outcomes are recorded without replacing unsuccessful runs by penalized times.
 
 New NIST results remain under `nist/outputs/`. For detailed configuration,
 report fields and table regeneration, see `nist/README.md`.
@@ -237,8 +241,3 @@ Copy the contents of this folder to GitHub. Do not publish local solver
 installations, virtual environments, license keys, or newly generated run
 folders; `.gitignore` excludes those paths. Add the repository URL and the
 Zenodo release DOI once the authors publish and archive the release.
-
-## Archived release
-
-Version 1.1.1 is archived on Zenodo:
-[https://doi.org/10.5281/zenodo.24583728](https://doi.org/10.5281/zenodo.24583728).

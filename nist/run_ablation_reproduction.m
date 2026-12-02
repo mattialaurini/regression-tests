@@ -1,23 +1,12 @@
 function [results,summary]=run_ablation_reproduction(state,output,args,ids)
-%RUN_ABLATION_REPRODUCTION Fresh trials with published per-trial budgets.
+%RUN_ABLATION_REPRODUCTION Fresh trials at the common scheduled budgets.
 % Numerical algorithms and their stopping criteria are the frozen 2.5.0 code.
 plan=nist_diagonal_plan(state.problems,8);
 executionLimits=plan.target_time_limit;
-if args.BudgetMode=="published"
-    published=readtable(fullfile(state.root,'reference','ablation_results.csv'),TextType='string');
-    for k=1:height(plan)
-        j=find(published.task_id==plan.task_id(k));
-        if ~isempty(j)
-            assert(isscalar(j)); executionLimits(k)=published.time_limit(j);
-        else
-            assert(plan.resource_blocked(k),'Published observation is missing.');
-        end
-    end
-end
 if ~isfolder(output), mkdir(output); end
 manifest=state.manifest;
-manifest.version="reproduction-ablation-1.0.0";
-manifest.plan=plan; manifest.executionLimits=executionLimits; manifest.budgetMode=args.BudgetMode;
+manifest.version="reproduction-ablation-1.2.0";
+manifest.plan=plan; manifest.executionLimits=executionLimits;
 manifest.driverSources=driverSources(state.root);
 configFile=fullfile(output,'reproduction_config.mat');
 if isfile(configFile)
@@ -35,7 +24,7 @@ for j=1:numel(files)
     records{end+1,1}=d.record; completed(end+1,1)=d.record.row.task_id; %#ok<AGROW>
 end
 assert(numel(unique(completed))==numel(completed),'Duplicate checkpoint.');
-[results,summary,progress]=nist_diagonal_write(records,plan,manifest,{},output);
+[results,summary,progress]=nist_diagonal_write(records,plan,manifest,output);
 cases=["rel_0p1","rel_0p01","rel_0p001"];
 chosen=ismember(plan.case_id,cases(args.CaseIndices))&ismember(plan.problem_id,ids);
 todo=find(chosen&~plan.resource_blocked&~ismember(plan.task_id,completed));
@@ -83,7 +72,7 @@ for j=reshape(todo,1,[])
     end
     atomicSave(fullfile(output,'runs',spec.task_id+'.mat'),struct('record',record,'result',result));
     records{end+1,1}=record; %#ok<AGROW>
-    [results,summary]=nist_diagonal_write(records,plan,manifest,{},output);
+    [results,summary]=nist_diagonal_write(records,plan,manifest,output);
     r=record.row;
     fprintf('U=%.9g L=%.9g (RSS/s), t=%.3f s, nodes=%.0f (%g cheap, %g costly), gap=%.5g%%, Ntol=%g\n', ...
         r.objective_scaled,r.dual_bound_scaled,r.wall_time,r.nodes_visited,r.nodes_cheap, ...

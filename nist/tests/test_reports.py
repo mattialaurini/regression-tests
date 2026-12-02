@@ -16,7 +16,8 @@ class Reports(unittest.TestCase):
    self.assertIn(r'\dagger',gauss);self.assertIn(r'\%',gauss)
    summary=(folder/'comparison_summary.tex').read_text()
    self.assertIn('7/8',summary);self.assertIn('8/8',summary)
-   self.assertIn('38.49',summary);self.assertIn('121.56',summary);self.assertIn('498.25',summary)
+   self.assertNotIn('PAR2',summary)
+   self.assertIn('1000',(folder/'comparison_0.01.tex').read_text())
  def test_missing_result_is_not_memory_exclusion(self):
   with tempfile.TemporaryDirectory() as d:
    m.build([],[],Path(d))

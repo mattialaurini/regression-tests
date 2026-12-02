@@ -1,303 +1,118 @@
-# NIST numerical experiments: reproducibility package
+# NIST separable regression experiments
 
-This page describes the `nist/` subtree. Shell paths below are relative to
-that directory. In the unified repository, run `setup_experiments` from
-the top level before invoking the MATLAB entry points.
+This suite compares branch-and-bound (BnB) with SCIP on eight bounded NIST
+regression problems and evaluates screening with a matched-grid ablation.
+It uses the original linear-box vertex formulation: no enclosing-simplex
+modification is included. All documentation and code comments are in English.
 
-Code and portable inputs for the NIST experiments in **An interpolation-based
-branch-and-bound method for separable nonlinear regression: an application to
-PK/PD model identification**.
+## Requirements and setup
 
-This repository covers the comparison against SCIP and the matched-grid
-ablation. It does not include the PK/PD experiments.
-
-## What is included
-
-- The numerical algorithms used for the experiments, with their QP recovery,
-  branching, stopping and pruning instrumentation preserved.
-- All eight frozen problem instances: observations, study parameter boxes,
-  normalization and the common feasible initial points used in the experiments.
-- Separate entry points for BnB and SCIP; no file-selection dialogs.
-- Matched-grid ablation with and without the entire screening component.
-- Published results as CSV files and a script to regenerate LaTeX tables.
-- Checkpoints, partial reports, environment metadata and regression tests.
-
-The numerical files are checked against saved experiment source snapshots.
-New top-level drivers handle portability, published per-trial budgets and
-reporting; they do not introduce lower bounds or change the numerical core.
-
-## Dependencies
-
-The experiment environment was:
-
-| Component | Experiment version |
-|---|---|
-| CPU / RAM | Apple M2 Pro / 16 GiB |
-| OS | macOS 26.6.2 |
-| MATLAB | R2026a Update 3 |
-| Optimization Toolbox | 26.1 |
-| Gurobi | 12.0.2, MATLAB interface |
-| Python | 3.12.15, out-of-process MATLAB integration |
-| NumPy | 2.5.3 |
-| PySCIPOpt | 6.2.1 |
-| Native SCIP | 10.0.2 |
-
-MATLAB, Optimization Toolbox and Gurobi must be installed and licensed
-separately. This repository distributes no solver binaries or licenses.
-The BnB experiments require `fmincon` and Gurobi. SCIP also requires Gurobi
-because the shared initialization and preflight use it; the saved initial
-points are loaded rather than recomputed during timed runs.
-
-Install the SCIP Python dependencies in an interpreter supported by your
-MATLAB release:
-
-```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements-scip.txt
-```
-
-On Windows use `.venv\Scripts\python.exe`. Verify the **native SCIP** version
-recorded in the resulting session metadata; a PySCIPOpt version alone does
-not identify every possible native-library installation.
-
-## Start here
-
-Extract or clone the repository. Open MATLAB and change its current folder
-to the repository root. Add your installed Gurobi MATLAB interface to the
-MATLAB path, then execute:
+MATLAB with Optimization Toolbox and licensed Gurobi are required. SCIP runs
+also need Python, PySCIPOpt and NumPy (`requirements-scip.txt`). The tested
+versions are documented in the environment records generated at runtime.
+From the repository root:
 
 ```matlab
-setup_reproduction;
+setup_experiments;
 test_portable_inputs;
-run_comparison_bnb(DryRun=true);
-run_ablation(DryRun=true);
-```
-
-These dry runs do not invoke Gurobi, SCIP or local optimization. They list
-the selected experiments and memory exclusions. Inputs are fully bundled;
-no NIST download or previous benchmark MAT file is required.
-
-For SCIP, configure the interpreter before its first use:
-
-```matlab
-setup_reproduction(fullfile(pwd,'.venv','bin','python'));
-```
-
-On Windows substitute `fullfile(pwd,'.venv','Scripts','python.exe')`.
-If MATLAB already loaded a different interpreter, restart MATLAB first.
-
-Run the regression tests with licensed Gurobi available:
-
-```matlab
 run_regression_tests;
 ```
 
-## 1. Comparison with SCIP
+Configure the SCIP Python interpreter before loading Python if necessary:
 
-Run the two methods independently:
+```matlab
+setup_experiments("/path/to/python");
+```
+
+## One protocol for comparison and ablation
+
+| Relative tolerance | Time limit [s] |
+| --- | ---: |
+| 0.1 | 100 |
+| 0.01 | 1000 |
+| 0.001 | 3600 |
+
+The absolute tolerance is 1e-10 on RSS/s, with
+`s=max(NIST certified RSS,1e-8)`. Certification uses
+`L >= (1-epsilon_r)*U-epsilon_a` on that scale. Incumbent solutions remain
+within the original coefficient and nonlinear boxes.
+
+The comparison uses M=5, N=2, Nhat=3 for BnB. The ablation uses N=2 and
+M=Nhat in {3,5,9,17}, with and without m2, for every problem and tolerance.
+Local searches remain enabled. The no-m2 variant removes screening and its
+priority effects. The shared memory guard skips planned allocations whose
+estimated requirement exceeds 8 GiB. Resource exclusions differ from timeouts.
+
+## Execution
+
+Run BnB and SCIP independently:
 
 ```matlab
 [resultsBnB, summaryBnB] = run_comparison_bnb;
-```
-
-Then, after configuring Python:
-
-```matlab
 [resultsSCIP, summarySCIP] = run_comparison_scip;
 export_comparison;
 ```
 
-Each method runs 8 problems at each of the following settings:
-
-| Relative tolerance | Nominal time limit |
-|---|---|
-| 0.1 | 100 s |
-| 0.01 | 600 s |
-| 0.001 | 3600 s |
-
-The original BnB comparison uses initial `M=5`, screening `N=2`, and fine
-grid cap `Nhat=3`, including its original grid coarsening/reinsertion policy.
-It is distinct from the later ablation, where `Nhat=M`.
-SCIP has no such grid parameters. It uses the same parameter boxes and
-saved feasible initial point, one thread, feasibility tolerance `1e-6`,
-fixed seeds and disabled presolve, as in the reported experiment.
-
-Outputs: `outputs/bnb/`, `outputs/scip/`; merged comparison:
-`outputs/comparison/`. Each includes CSV/MAT records. The legacy reporting
-routine also writes LaTeX tables; the paper-table script below applies the
-paper's convention for displayed timeout times explicitly.
-
-## 2. Matched-grid ablation
+Run the ablation:
 
 ```matlab
 [resultsAblation, summaryAblation] = run_ablation;
 ```
 
-All 8 problems, all 3 relative tolerances, and both variants are selected:
-
-- `with_m2`: the full screening algorithm;
-- `without_m2`: the frozen solver with the entire `m2` component removed.
-
-The grids are `M in {3,5,9,17}`, `Nhat=M`, and `N=2` when screening is active.
-Local searches remain enabled in both variants. Removing screening also
-removes its queue-priority information and its poor-upper-bound local-search
-trigger; the variants can consequently visit different regions. Other
-local-search rules and budgets are retained. `N` is unused without `m2`.
-
-There are 192 planned cases. The fixed 8-GiB planning guard excludes 12
-Gauss1 cases (`M=9,17`, both variants and all tolerances) before allocation.
-The memory estimate is **24 dense residual-by-grid arrays**, not a measured
-peak RAM value. These exclusions are not timeouts or successful solves.
-
-### Budget options
-
-The nominal ablation schedule is 100/1000/3600 s. By default,
-`BudgetMode="published"` starts fresh computations using the per-trial
-limits recorded in `reference/ablation_results.csv`. The `time_limit`
-column records the actual configured limit; `target_time_limit` records
-its nominal schedule value. Both fields are preserved in new outputs.
-
-To use the nominal schedule uniformly for a new experiment, select a
-separate output directory:
+To select only relative tolerance 0.01, use `CaseIndices=2`, for example:
 
 ```matlab
-run_ablation(BudgetMode="uniform", ...
-    OutputDirectory=fullfile(pwd,'outputs','ablation_uniform'));
+run_comparison_bnb(CaseIndices=2);
+run_comparison_scip(CaseIndices=2);
+run_ablation(CaseIndices=2);
 ```
 
-Neither mode imports published timing results into new computations.
+`CaseIndices=1` and `3` select the other tolerances. `ProblemIds` selects a
+problem subset, `OutputDirectory` selects a new output folder, and
+`DryRun=true` prints a plan without calling an optimizer. Repeating the same
+command resumes completed checkpoints from that output directory. Changing
+the configuration or source requires a new output directory.
 
-## Select, resume or restart
+## Measurements and outputs
 
-`CaseIndices=1`, `2`, `3` select relative tolerances 0.1, 0.01, 0.001.
-For example, start with BoxBOD at tolerance 0.1:
+Per-instance reports contain scaled bounds, raw wall time, configured
+budget, visited nodes and the gap outcome. SCIP reports its processed-node
+count. BnB counts distinct regions; repeated queue extractions are not extra
+nodes. Ntol counts regions pruned with a valid bound in
+`[(1-epsilon_r)*U-epsilon_a,U)` at discard time, including applicable queued
+closure at certification and excluding regions open at a time limit.
 
-```matlab
-run_comparison_bnb(CaseIndices=1,ProblemIds="BoxBOD");
-run_comparison_scip(CaseIndices=1,ProblemIds="BoxBOD");
-run_ablation(CaseIndices=1,ProblemIds="BoxBOD");
-```
+Ablation reports also contain absolute/relative final gaps and the exact
+cheap/costly partition. A costly region receives at least one m1 evaluation;
+a cheap region receives none. Cheap regions can still incur incumbent-QP
+or local-search costs. Counts do not by themselves measure equal solver work.
 
-After completing that subset, run the full command to add missing trials.
-For the legacy comparison runner, changing a subset changes its frozen
-manifest: use a separate `OutputDirectory` for a trial subset. The ablation
-driver permits extending a subset in the same directory.
+Fresh runs are written under `nist/outputs/`:
 
-Repeat exactly the same command after an interruption to resume completed
-checkpoints. Results are saved after each trial. A source/configuration
-change requires a new output directory. To restart all computations without
-deleting anything:
+* `bnb/nist_tolerance_results.mat`;
+* `scip/nist_tolerance_results.mat`;
+* `ablation/nist_diagonal_grid_results.mat`.
 
-```matlab
-run_comparison_bnb(OutputDirectory=fullfile(pwd,'outputs','bnb_fresh'));
-run_ablation(OutputDirectory=fullfile(pwd,'outputs','ablation_fresh'));
-```
+Raw wall times are preserved. Time-limit entries in generated reference
+tables show the configured budget with a marker; they are not times to
+certification. Table generation uses direct times rather than a penalized
+runtime score. 
 
-An error is saved as an error and stops execution; it is never converted
-to a timeout. Resolve the cause and inspect/remove only that failed
-checkpoint before resuming. Keep the computer connected to power and its
-power mode consistent; wall-time-dependent local searches can otherwise
-change the search trajectory.
+## Reference observations and validation
 
-## Results and interpretation
-
-- All bounds and global tolerances refer to `RSS/s`, with
-  `s=max(NIST certified RSS,1e-8)`. Nelson uses logarithmic responses.
-- The common success test is `L >= (1-epsilon_r)*U - epsilon_a`, with
-  `epsilon_a=1e-10`. Raw RSS is also retained, using the recorded scale.
-- `nodes_visited` counts distinct BnB regions, not repeated queue extractions.
-  SCIP nodes are its processed-node count; these measure different work.
-- For the ablation, **costly** means a visited region with at least one
-  `m1` evaluation; **cheap** means another visited region. Their sum equals
-  `nodes_visited`. Cheap does not mean no QP: screening and feasible-solution
-  updates can still call Gurobi.
-- `pruned_tolerance_only` is `Ntol`: discarded regions satisfying
-  `(1-epsilon_r)*U-epsilon_a <= L_node < U`, at discard time. It includes
-  eligible queued regions closed at successful global termination, and
-  excludes regions left open at a time limit. No analogous SCIP count is
-  claimed.
-- Final absolute/relative objective gaps and actual/target budgets are kept
-  separately. A timeout's raw `wall_time` is **not overwritten**. Tables mark
-  timeouts and display the configured limit. MATLAB wall time may exceed
-  the solver's internal time budget because a limit is not a hard external
-  process deadline.
-- PAR2 assigns measured time to a certified run and twice the comparison
-  budget (or ablation target budget) otherwise. It is not a speedup ratio.
-
-Gurobi solves the convex relaxation/screening QPs and constrained linear
-least-squares subproblems used for feasible solutions and local searches.
-QP numerical tolerances/safety margins are distinct from the global gap
-tolerances. Unavailable QP bounds do not authorize pruning; the numerical
-core retains valid inherited bounds and its original recovery checks.
-
-## Regenerate paper tables without MATLAB or solvers
-
-From the repository root, using Python's standard library only:
+Reference CSVs contain all 48 BnB/SCIP comparison observations and all 180
+executed matched-grid ablation observations. The progress file also records
+12 planned memory exclusions. `reference/RESULTS_STATUS.json` records
+completeness. Configured budgets are 100, 1000 and 3600 seconds consistently
+in both experiment families. Raw timings, bounds and node counts are retained.
 
 ```bash
-python3 scripts/verify_package.py
-python3 -m unittest discover -s tests -v
-python3 scripts/build_tables.py
+python3 nist/scripts/verify_package.py
+python3 -m unittest discover -s nist/tests -v
 ```
 
-This writes 3 comparison tables, 1 summary table, and 8 ablation tables to
-`reports/`. They use normalized RSS, timeout marks, final timeout gaps,
-node partitions and QP dimensions. The manuscript's visual formatting can
-be applied around these generated tables. Load `amsmath` for the table
-notation; no custom table macros are required.
-
-To use newly computed outputs after `export_comparison`:
-
-```bash
-python3 scripts/build_tables.py \
-  --comparison outputs/comparison/nist_tolerance_results.csv \
-  --ablation outputs/ablation/all_trials.csv \
-  --output reports/fresh
-```
-
-The QP dimension counts are original submitted models before presolve.
-For `p` linear coefficients, `d` nonlinear variables, `n` residuals, and
-`v=2^p` linear-box vertices, `m1` has `v*M^d+n` variables and `2*n+1`
-linear rows. The screening QP uses `v*2^d+n` variables and the same rows;
-its size is independent of `M`. Variable bounds are not constraint rows.
-
-## Validation and reproducibility limits
-
-`scripts/verify_package.py` checks frozen-source hashes, all published gap
-certificates, pruning partitions, node partitions and memory exclusions.
-GitHub Actions runs those checks and the table-export tests without solver
-licenses. `test_portable_inputs` checks the MATLAB reconstruction without
-calling an optimizer. `run_regression_tests` and full numerical runs require
-MATLAB and licensed Gurobi, with Python/SCIP additionally required for SCIP.
-
-The packaging checks and CSV/table tests were executed during preparation.
-MATLAB/Gurobi/SCIP executions of these new portable entry points could not be
-run in the packaging environment; run the supplied preflight and one-problem
-commands locally before launching the entire battery. The frozen numerical
-core has been used for the supplied experiment results. Exact timings,
-node counts and successful completion can depend on machine performance,
-solver builds and numerical behavior; the supplied observations are single
-runs, not timing confidence intervals or formal interval-arithmetic proofs.
-
-The original input generation routines and regression fixtures remain in
-the versioned numerical folders for provenance. For this release, use the
-portable commands above; obsolete examples and interactive launchers have
-been excluded from this unified distribution.
-
-## Citation, license and release
-
-This package is distributed under the **PolyForm Noncommercial License
-1.0.0**. See `../LICENSE` for its full terms and permitted purposes.
-Uses outside those permissions require a separate written agreement;
-commercial terms, including a license fee, may be negotiated with the rights
-holders as described in `../COMMERCIAL_LICENSING.md`.
-
-This is source-available software with restrictions on commercial use;
-it is not distributed under an OSI-approved open-source license.
-Third-party solvers, libraries and datasets retain their own terms.
-See also `../CITATION.md` and `docs/PROVENANCE.md`.
-
-For GitHub, upload the **contents** of this directory. Do not upload
-`outputs/`, local Python environments, solver installations or license
-files. `.gitignore` covers these generated/private files. A tagged release
-and an archival DOI can be added once the authors publish the repository.
+The complete original solver recovery and node-instrumentation tests remain
+available in MATLAB. The packaging environment cannot execute MATLAB/Gurobi.
+The numerical algorithm, local-search routine, objective and derivatives are
+unchanged. Scheduling, result bookkeeping and generic time-limit defaults
+are updated to the common protocol.

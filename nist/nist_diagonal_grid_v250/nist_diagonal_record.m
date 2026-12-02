@@ -1,5 +1,5 @@
 function record=nist_diagonal_record(raw,stats,options,spec,source)
-%NIST_DIAGONAL_RECORD Preserve actual historical budget and time, unmodified.
+%NIST_DIAGONAL_RECORD Record the actual trial budget, timing and node metrics.
 keep={'instance_id','problem_id','case_id','solver','status','certified', ...
     'objective_scaled','dual_bound_scaled','rss','dual_bound_rss','objective_scale', ...
     'wall_time','time_limit','par2','nodes_visited','pruned_tolerance_only', ...
@@ -16,8 +16,8 @@ row.variant=spec.variant; row.M=spec.M; row.N=spec.N; row.Nhat=spec.Nhat;
 row.epsilon_relative=spec.epsilon_relative; row.epsilon_absolute=spec.epsilon_absolute;
 row.config_id=spec.config_id; row.task_id=spec.task_id;
 row.target_time_limit=spec.target_time_limit;
-row.source_file=string(source); row.reused=string(source)~="new_run";
-row.reuse_shorter_certified_budget=row.reused && raw.time_limit<spec.target_time_limit;
+assert(raw.time_limit==spec.target_time_limit,'Trial budget differs from the study schedule.');
+row.source_file=string(source);
 row.m1_columns=spec.m1_columns;
 row.minimum_dense_GiB=spec.minimum_dense_GiB;
 row.estimated_memory_GiB=spec.estimated_memory_GiB;

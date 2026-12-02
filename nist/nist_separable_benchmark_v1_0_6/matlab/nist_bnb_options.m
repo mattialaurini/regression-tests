@@ -1,7 +1,7 @@
 function options = nist_bnb_options(varargin)
 %NIST_BNB_OPTIONS Options for the interpolation-based NIST BnB.
 p = inputParser;
-addParameter(p,"TimeLimit",600);
+addParameter(p,"TimeLimit",1000);
 addParameter(p,"NodeLimit",Inf);
 addParameter(p,"EpsilonRelative",0.01);
 addParameter(p,"EpsilonAbsolute",1e-8);

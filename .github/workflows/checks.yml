@@ -1,0 +1,16 @@
+name: Reproducibility checks
+on: [push, pull_request]
+jobs:
+  portable-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/verify_distribution.py
+      - run: python nist/scripts/verify_package.py
+      - run: python -m unittest discover -s nist/tests -v
+      - run: python -m unittest discover -s tests -v
+# Full numerical runs additionally require MATLAB and the licensed dependencies
+# listed in README.md. They are launched locally, not on a shared CI runner.

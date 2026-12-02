@@ -13,7 +13,7 @@ end
 problem = validate_nist_problem(problem);
 options = localNormalizeOptions(options);
 assert(~options.StrongBranchingTieBreak, ...
-    'The reused v2.5.0 baseline must have strong branching disabled.');
+    'The v2.5.0 baseline must have strong branching disabled.');
 startTimer = tic;
 lastProgressPrintTime = 0;
 rootRegion = struct("zLower",problem.zLower,"zUpper",problem.zUpper);

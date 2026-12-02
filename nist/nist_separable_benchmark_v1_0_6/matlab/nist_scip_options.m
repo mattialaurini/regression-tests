@@ -1,7 +1,7 @@
 function options = nist_scip_options(varargin)
 %NIST_SCIP_OPTIONS Default options for the SCIP comparison.
 p = inputParser;
-addParameter(p,"TimeLimit",600);
+addParameter(p,"TimeLimit",1000);
 addParameter(p,"EpsilonRelative",0.01);
 addParameter(p,"EpsilonAbsolute",1e-10);
 addParameter(p,"Threads",1);
