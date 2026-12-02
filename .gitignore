@@ -14,3 +14,4 @@ octave-workspace
 gurobi.lic
 .venv/
 venv/
+.DS_Store
